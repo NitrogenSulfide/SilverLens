@@ -1,0 +1,149 @@
+import {scan} from './scanner.mjs';
+
+const el = id => document.getElementById(id);
+const file = el('file'), drop = el('drop'), rows = el('rows');
+const status = el('status'), results = el('results');
+let busy = false, model;
+
+function reset() {
+  file.value = '';
+  results.hidden = true;
+  rows.replaceChildren();
+  status.textContent = '';
+}
+
+function addRow(ctx, item, index) {
+  const row = rows.insertRow();
+  const thumb = document.createElement('canvas');
+  thumb.width = thumb.height = 112;
+  if (ctx) thumb.getContext('2d').drawImage(ctx.canvas,item.x-112,item.y-112,224,224,0,0,112,112);
+  const preview=row.insertCell();
+  if(ctx) preview.append(thumb);
+  else preview.textContent="Manual";
+  function field(type, label, value) {
+    const input = document.createElement('input');
+    input.type = type;
+    input.required = true;
+    input.placeholder = label;
+    input.setAttribute('aria-label', label+' for row '+(index+1));
+    input.value = value;
+    row.insertCell().append(input);
+    return input;
+  }
+  const name = field('text','Material name',item.name);
+  const qty = field('number','Count',item.count);
+  qty.min = 0;
+  qty.max = 9999999;
+  qty.step = 1;
+  const actions = row.insertCell();
+  const state = document.createElement('span');
+  const remove = document.createElement('button');
+  remove.textContent='Remove';
+  remove.className='remove';
+  remove.onclick=()=>{
+    row.remove();
+    if (!rows.rows.length) reset();
+    else refreshSummary();
+  };
+  actions.append(state,remove);
+  function update(edited) {
+    const missing = !name.value.trim() || !qty.validity.valid;
+    row.classList.toggle('warn', missing);
+    state.textContent = missing ? 'Needs review' : edited ? 'Edited' : 'Matched';
+    refreshSummary();
+  }
+  function refreshSummary() {
+    const n = rows.querySelectorAll('.warn').length;
+    el('summary').textContent = rows.rows.length+' items · '+n+' to review';
+  }
+  row.oninput = () => update(true);
+  update(false);
+}
+
+async function processFiles(files) {
+  if (busy || !files.length) return;
+  const image = files[0];
+  if (files.length!==1 || !['image/jpeg','image/png'].includes(image.type)) {
+    status.textContent='Choose one JPG or PNG at a time.';
+    file.value='';
+    return;
+  }
+  busy = true;
+  reset();
+  el('choose').disabled = true;
+  status.textContent='Reading the inventory grid…';
+  let bitmap;
+  try {
+    if (!model) {
+      const response = await fetch('./model.json');
+      if (!response.ok) throw new Error('Could not load model');
+      model = await response.json();
+    }
+    bitmap = await createImageBitmap(image);
+    if (Math.abs(bitmap.width/bitmap.height-16/9)>.012 || bitmap.width<1280) {
+      status.textContent='Use a full 16:9 screenshot, at least 1280 × 720. A 4K capture works best.';
+      return;
+    }
+    const c = document.createElement('canvas');
+    c.width=3840; c.height=2160;
+    const ctx = c.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(bitmap,0,0,c.width,c.height);
+    const found = scan(ctx.getImageData(0,0,c.width,c.height).data,model);
+    if (!found.some(r=>r.known && r.count)) {
+      status.textContent='No supported materials found. Open Inventory → Enhancement Materials and capture the full screen at the default UI scale.';
+      return;
+    }
+    found.forEach((item,i)=>addRow(ctx,item,i));
+    status.textContent='Scan complete. Review the results below.';
+    results.hidden=false;
+    results.scrollIntoView({block:'start'});
+  } catch {
+    status.textContent='Could not read the screenshot or recognition data. Reload and try a JPG or PNG.';
+  } finally {
+    bitmap?.close();
+    busy=false;
+    el('choose').disabled=false;
+  }
+}
+
+drop.onclick = e => { if (e.target!==file && !busy) file.click(); };
+drop.onkeydown = e => {
+  if (!busy && e.target===drop && ['Enter',' '].includes(e.key)) { e.preventDefault(); file.click(); }
+};
+file.onchange = () => processFiles(file.files);
+window.ondragover = e => { e.preventDefault(); drop.classList.add('dragover'); };
+window.ondragleave = e => { if (!e.relatedTarget) drop.classList.remove('dragover'); };
+window.ondrop = e => {
+  e.preventDefault();
+  drop.classList.remove('dragover');
+  processFiles(e.dataTransfer.files);
+};
+window.onpaste = e => {
+  if (e.clipboardData.files.length) { e.preventDefault(); processFiles(e.clipboardData.files); }
+};
+el('reset').onclick = () => { reset(); el('choose').focus(); };
+el('add').onclick = () => {
+  addRow(null,{name:'',count:''},rows.rows.length);
+  rows.lastElementChild.querySelector('input').focus();
+};
+el('csv').onclick = () => {
+  const lines = ['Material,Quantity'];
+  for (const row of rows.rows) {
+    const [name,qty] = row.querySelectorAll('input');
+    if (!name.value.trim() || !qty.checkValidity()) {
+      status.textContent = 'Complete highlighted entries before exporting.';
+      (!name.value.trim()?name:qty).focus();
+      return;
+    }
+    const value = name.value.trim().replace(/^[=+@-]/, m=>"'"+m).replaceAll('"','""');
+    lines.push('"'+value+'",'+qty.valueAsNumber);
+  }
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download='silverlens-materials.csv';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+
+
+

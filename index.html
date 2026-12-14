@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SilverLens · Silver Palace inventory scanner by Blue Natto</title>
+<meta name="description" content="Scan Silver Palace enhancement materials in your browser and export a CSV. An unofficial Blue Natto prototype.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<style>
+  :root {
+    --paper: #f7f3ea;
+    --paper-card: #fcfaf4;
+    --paper-tint: #efe8d9;
+    --ink: #1b1916;
+    --ink-soft: #565047;
+    --royal: #1d3c78;
+    --royal-deep: #142a56;
+    --indigo: #2c357c;
+    --brass: #b28a42;
+    --brass-line: rgba(178, 138, 66, 0.42);
+    --brass-faint: rgba(178, 138, 66, 0.18);
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Helvetica, Arial, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html { background: var(--paper); color: var(--ink); }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 12% 0%, rgba(178, 138, 66, 0.08), transparent 46%),
+      radial-gradient(circle at 92% 8%, rgba(29, 60, 120, 0.06), transparent 42%),
+      var(--paper);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  .masthead {
+    border-bottom: 1px solid var(--brass-line);
+    background: rgba(252, 250, 244, 0.78);
+  }
+
+  .masthead-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 46px;
+    padding: 6px 0;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--indigo);
+  }
+
+  .brand svg {
+    width: 22px;
+    height: 22px;
+    flex: none;
+  }
+
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--royal);
+    padding: 2px 9px;
+    border: 1px solid var(--brass);
+    border-radius: 999px;
+    background: var(--paper-card);
+  }
+
+  main.wrap {
+    flex: 1 0 auto;
+    padding: clamp(30px,6vh,74px) 24px 36px;
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(220px, 0.85fr);
+    align-items: center;
+    gap: 24px;
+    padding-bottom: 22px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--brass-line);
+  }
+
+  .eyebrow {
+    margin: 0 0 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #866021;
+  }
+
+  h1 {
+    margin: 0 0 10px;
+    font-family: var(--serif);
+    font-size: clamp(2.35rem, 4.6vw, 4.1rem);
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .lead {
+    margin: 0;
+    max-width: 46ch;
+    font-size: 15.5px;
+    color: var(--ink-soft);
+  }
+
+  .hero-art {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+  }
+
+  .hero-art svg {
+    width: 100%;
+    max-width: 270px;
+    height: auto;
+    display: block;
+  }
+
+  .dropzone {
+    position: relative;
+    background: var(--paper-card);
+    border: 2px dashed var(--royal);
+    border-radius: 10px;
+    padding: 26px 24px 20px;
+    text-align: center;
+    box-shadow:
+      inset 0 0 0 5px var(--paper-card),
+      inset 0 0 0 6px var(--brass-faint),
+      0 6px 20px rgba(27, 25, 22, 0.04);
+    transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .dropzone:hover,
+  .dropzone:focus-within,
+  .dropzone.dragover,
+  .dropzone.is-dragover,
+  .dropzone[data-dragging="true"] {
+    border-color: #866021;
+    background: #fffdf8;
+    box-shadow:
+      inset 0 0 0 5px #fffdf8,
+      inset 0 0 0 6px var(--brass-line),
+      0 8px 24px rgba(29, 60, 120, 0.08);
+  }
+
+  .dropzone:focus-visible {
+    outline: 2px solid var(--royal);
+    outline-offset: 3px;
+  }
+
+  .drop-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  button {
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.08s ease;
+  }
+
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--royal);
+    outline-offset: 2px;
+  }
+
+  button:active { transform: translateY(1px); }
+
+  .btn-primary {
+    padding: 11px 22px;
+    color: #fcfaf4;
+    background: var(--royal);
+    border: 1px solid var(--royal-deep);
+    letter-spacing: 0.01em;
+  }
+
+  .btn-primary:hover { background: var(--royal-deep); }
+
+  .btn-secondary {
+    padding: 9px 16px;
+    color: var(--ink);
+    background: var(--paper-card);
+    border: 1px solid var(--brass);
+  }
+
+  .btn-secondary:hover {
+    background: var(--paper-tint);
+    border-color: var(--royal);
+  }
+
+  .drop-copy {
+    margin: 0;
+    font-size: 14.5px;
+    color: var(--ink);
+  }
+
+  .drop-sub {
+    margin: -4px 0 0;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+
+  .guidance {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 18px;
+    margin: 18px 0 0;
+    padding: 14px 0 0;
+    list-style: none;
+    border-top: 1px solid var(--brass-line);
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+
+  .guidance li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .guidance li::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--brass);
+    flex: none;
+  }
+
+  .guidance strong {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  #status {
+    margin: 14px 0 0;
+    min-height: 1.5em;
+    font-size: 13.5px;
+    color: var(--royal);
+  }
+
+  #status:not(:empty) {
+    padding: 9px 14px;
+    background: var(--paper-card);
+    border: 1px solid var(--brass-line);
+    border-left: 3px solid var(--royal);
+    border-radius: 6px;
+  }
+
+  #results {
+    margin-top: 22px;
+    background: var(--paper-card);
+    border: 1px solid var(--brass-line);
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 6px 20px rgba(27, 25, 22, 0.04);
+  }
+
+  #results[hidden] { display: none; }
+
+  .results-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--brass-line);
+  }
+
+  #summary {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.18rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .review-note {
+    margin: 12px 0 14px;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    background: var(--paper);
+    border: 1px solid var(--brass-faint);
+    border-left: 3px solid var(--brass);
+    border-radius: 5px;
+  }
+
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  thead th {
+    text-align: left;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--royal);
+    padding: 10px 10px;
+    border-bottom: 1.5px solid var(--brass);
+    white-space: nowrap;
+  }
+
+  #rows td {
+    padding: 10px;
+    border-bottom: 1px solid var(--brass-faint);
+    vertical-align: middle;
+  }
+
+  #rows tr:last-child td { border-bottom: none; }
+
+  #rows td:first-child { width: 68px; }
+
+  #rows img,
+  #rows canvas {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    display: block;
+    border-radius: 6px;
+    border: 1px solid var(--brass-line);
+    background: var(--paper-tint);
+  }
+
+  #rows input[type="text"],
+  #rows input[type="number"] {
+    width: 100%;
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--brass-line);
+    border-radius: 5px;
+    padding: 7px 10px;
+    transition: border-color 0.14s ease, background-color 0.14s ease;
+  }
+
+  #rows input[type="text"]:focus,
+  #rows input[type="number"]:focus {
+    background: #fffdf8;
+    border-color: var(--royal);
+  }
+
+  #rows input[type="number"] {
+    max-width: 120px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #rows td:last-child {
+    font-size: 13px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  footer {
+    border-top: 1px solid var(--brass-line);
+    padding: 14px 0 18px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+
+  footer p {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 16px;
+  }
+
+  @media (max-width: 720px) {
+    .wrap { padding: 0 16px; }
+    main.wrap { padding: 26px 16px; }
+
+    .hero {
+      grid-template-columns: 1fr;
+      gap: 14px;
+      padding-bottom: 18px;
+      margin-bottom: 18px;
+    }
+
+    .hero-art { justify-content: flex-start; }
+    .hero-art svg { max-width: 210px; }
+
+    .dropzone { padding: 20px 16px 16px; }
+
+    .guidance {
+      justify-content: flex-start;
+      text-align: left;
+      gap: 6px 14px;
+    }
+
+    #results { padding: 16px; }
+
+    thead { display: none; }
+
+    table, tbody, #rows tr, #rows td { display: block; width: 100%; }
+
+    #rows tr {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr);
+      gap: 8px 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--brass-line);
+    }
+
+    #rows tr:last-child { border-bottom: none; padding-bottom: 0; }
+
+    #rows td {
+      padding: 0;
+      border: none;
+    }
+
+    #rows td:nth-child(1) {
+      width: auto;
+      grid-column: 1;
+      grid-row: 1 / span 2;
+      align-self: start;
+    }
+
+    #rows td:nth-child(2) { grid-column: 2; grid-row: 1; }
+    #rows td:nth-child(3) { grid-column: 2; grid-row: 2; }
+    #rows td:nth-child(4) {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      white-space: normal;
+      padding-top: 2px;
+    }
+
+    #rows input[type="number"] { max-width: 160px; }
+  }
+  #rows .warn td:last-child {color:#974500;font-weight:600}
+  #rows .warn input:placeholder-shown {border-color:#af762a}
+  #drop {cursor:pointer}
+  #status {line-height:1.5}
+  #choose:disabled {opacity:.6}
+  #results {scroll-margin-top:16px}
+  @media(max-width:720px){.hero-art {display:none} #rows input{font-size:16px!important}}
+  #add {margin-top:14px}
+  .remove {font:inherit; color:#774328; background:transparent; padding:3px 8px; margin-left:8px; border:0; text-decoration:underline}
+  details {color:var(--ink-soft); font-size:14px; margin:18px auto; line-height:1.65}
+  summary {cursor:pointer; color:var(--royal); font-weight:600}
+  details a {color:var(--royal)}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap masthead-inner">
+    <div class="brand">
+      <svg viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <circle cx="14" cy="14" r="12.2" stroke="#b28a42" stroke-width="1.2"/>
+        <circle cx="14" cy="14" r="9.4" fill="#2c357c"/>
+        <path d="M9.6 15.8c0-3.4 2.5-6.1 5.8-6.4 1.8-.2 3.1.9 3 2.5-.2 2.4-2.1 5.4-5.4 6.1-2 .4-3.4-.5-3.4-2.2Z" fill="#fcfaf4"/>
+        <path d="M12.2 14.9c1.1-1.6 2.7-2.6 4.4-2.7" stroke="#2c357c" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+      <span>Blue Natto</span>
+    </div>
+    <span class="badge">Prototype</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero" aria-labelledby="title">
+    <div>
+      <p class="eyebrow">Silver Palace Materials</p>
+      <h1 id="title">SilverLens</h1>
+      <p class="lead">Scan your enhancement materials, check the counts, and export a CSV. Your screenshot stays in your browser.</p>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 280 185" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="132" cy="166" rx="108" ry="9" fill="#efe8d9"/>
+        <line x1="20" y1="166" x2="252" y2="166" stroke="#b28a42" stroke-width="1" stroke-dasharray="2 3"/>
+
+        <!-- Bottom folio book -->
+        <path d="M36 134L174 128L212 145L74 152Z" fill="#fcfaf4" stroke="#1b1916" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M36 134V156L74 172V152Z" fill="#efe8d9" stroke="#1b1916" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M74 152L212 145V164L74 172Z" fill="#fcfaf4" stroke="#1b1916" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M78 157L208 150M78 162L208 155M78 167L208 160" stroke="#b28a42" stroke-width="0.9"/>
+        <path d="M44 140L66 150M44 149L66 159" stroke="#1d3c78" stroke-width="1.1"/>
+
+        <!-- Middle leather book -->
+        <path d="M52 104L176 99L207 113L83 119Z" fill="#fcfaf4" stroke="#1b1916" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M52 104V125L83 139V119Z" fill="#1d3c78" stroke="#1b1916" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M83 119L207 113V132L83 139Z" fill="#fcfaf4" stroke="#1b1916" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M87 124L203 118M87 129L203 123M87 134L203 128" stroke="#b28a42" stroke-width="0.9"/>
+        <path d="M58 111L77 120M58 119L77 128" stroke="#b28a42" stroke-width="1.1"/>
+
+        <!-- Top ledger book -->
+        <path d="M68 78L178 73L204 86L94 92Z" fill="#f7f3ea" stroke="#1b1916" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M68 78V96L94 108V92Z" fill="#efe8d9" stroke="#1b1916" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M94 92L204 86V102L94 108Z" fill="#fcfaf4" stroke="#1b1916" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M98 97L200 91M98 102L200 96" stroke="#b28a42" stroke-width="0.9"/>
+        <path d="M85 83L171 79L189 87L103 91Z" stroke="#b28a42" stroke-width="0.9"/>
+        <!-- Ribbon bookmark -->
+        <path d="M104 108V129L110 124L116 129V107" fill="#1d3c78" stroke="#1b1916" stroke-width="1.1" stroke-linejoin="round"/>
+
+        <!-- Vintage magnifying glass -->
+        <g transform="rotate(-14 176 62)">
+          <!-- Handle -->
+          <path d="M198 86L238 128C242 132 242 138 238 141C234 144 228 143 224 139L186 96Z" fill="#1b1916" stroke="#1b1916" stroke-width="1.3" stroke-linejoin="round"/>
+          <path d="M195 83L204 92L193 102L184 93Z" fill="#b28a42" stroke="#1b1916" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="M202 103L229 133" stroke="#b28a42" stroke-width="1" stroke-linecap="round"/>
+          <!-- Outer brass bezel & glass -->
+          <circle cx="164" cy="56" r="41" fill="#fcfaf4" fill-opacity="0.88" stroke="#b28a42" stroke-width="4.2"/>
+          <circle cx="164" cy="56" r="43" stroke="#1b1916" stroke-width="1.3"/>
+          <circle cx="164" cy="56" r="36.5" stroke="#1d3c78" stroke-width="1.4"/>
+          <circle cx="164" cy="56" r="32.5" stroke="#b28a42" stroke-width="0.8" stroke-dasharray="2 3"/>
+          <!-- Magnified editorial details inside lens -->
+          <path d="M142 54H184M146 62H179M150 70H171" stroke="#1d3c78" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
+          <path d="M141 40A26 26 0 0 1 168 30" stroke="#1d3c78" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M137 47A26 26 0 0 1 139 42" stroke="#b28a42" stroke-width="1.5" stroke-linecap="round"/>
+        </g>
+
+        <!-- Four-point sparkles -->
+        <path d="M236 22L238.5 31.5L248 34L238.5 36.5L236 46L233.5 36.5L224 34L233.5 31.5Z" fill="#b28a42"/>
+        <path d="M98 20L99.8 26.2L106 28L99.8 29.8L98 36L96.2 29.8L90 28L96.2 26.2Z" fill="#1d3c78"/>
+        <path d="M248 74L249.4 79.1L254.5 80.5L249.4 81.9L248 87L246.6 81.9L241.5 80.5L246.6 79.1Z" fill="#1d3c78"/>
+        <path d="M46 58L47.3 62.2L51.5 63.5L47.3 64.8L46 69L44.7 64.8L40.5 63.5L44.7 62.2Z" fill="#b28a42"/>
+        <circle cx="118" cy="40" r="1.8" fill="#b28a42"/>
+        <circle cx="222" cy="54" r="1.6" fill="#1d3c78"/>
+      </svg>
+    </div>
+  </section>
+
+  <section aria-label="Screenshot input">
+    <div id="drop" class="dropzone" tabindex="0" role="region" aria-label="Screenshot drop target">
+      <input id="file" type="file" accept="image/jpeg,image/png" hidden>
+      <div class="drop-action">
+        <button id="choose" type="button" class="btn-primary">Choose screenshot</button>
+        <p class="drop-copy">Drag and drop a screenshot here, or paste from your clipboard.</p>
+        <p class="drop-sub">One screenshot only (PNG or JPG).</p>
+      </div>
+      <ul class="guidance">
+        <li><strong>Screen:</strong> Inventory &gt; Enhancement Materials</li>
+        <li><strong>Capture:</strong> 16:9 full screen, 4K preferred</li>
+        <li><strong>Scope:</strong> 11 named materials</li>
+        <li><strong>Language:</strong> English</li>
+        
+      </ul>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="results" hidden aria-labelledby="summary">
+    <div class="results-head">
+      <p id="summary"></p>
+      <div class="actions">
+        <button id="csv" type="button" class="btn-primary">Export CSV</button>
+        <button id="reset" type="button" class="btn-secondary">Reset</button>
+      </div>
+    </div>
+    <p class="review-note">Check the counts against your screenshot. Add missing items and fill in blank fields before export.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Icon</th>
+            <th scope="col">Material</th>
+            <th scope="col">Quantity</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <button id="add" class="btn-secondary" type="button">Add missing item</button>
+    </div>
+  </section>
+  <details>
+    <summary>Supported materials and limits</summary>
+    <p>Use the default inventory layout with the top row fully visible. SilverLens checks up to five rows of nine slots. Include at least one supported material. Unrecognized slots may be missing or mislabeled.</p>
+    <p>The current catalog covers The Science of All Things volumes I–III, Paper, Steel and Gold bookmarks, Standard Polymerised Solution, Threads of the Narrative, Twin Argent Strands, Everburning Chainsword and Embryo in a Bottle.</p>
+    <p>Tested with 4K Steam screenshots. Check every count, especially 7 and 9. Loading another screenshot replaces this scan. <a href="https://github.com/NitrogenSulfide/SilverLens">View the code on GitHub</a></p>
+  </details>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>
+      <span>SilverLens by Blue Natto — unofficial fan-made prototype for Silver Palace.</span>
+      <span>Not affiliated with or endorsed by the creators of Silver Palace.</span>
+    </p>
+  </div>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
+
+
+
