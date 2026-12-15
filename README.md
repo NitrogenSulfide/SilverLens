@@ -2,11 +2,17 @@
 
 [Open SilverLens](https://nitrogensulfide.github.io/SilverLens/) · An unofficial Silver Palace inventory scanner by Blue Natto.
 
-Open **Inventory → Enhancement Materials** at default UI scale. Take a full-screen 16:9 screenshot with the top row fully visible, then choose, paste or drop the PNG or JPEG onto the page. Review the rows, edit mistakes, add missed items or remove extras, and export a CSV. A new scan replaces the current one.
+Open **Inventory → Enhancement Materials** at default UI scale. Take a full-screen 16:9 screenshot with the top row fully visible, then choose, paste or drop the PNG or JPEG onto the page. Review the rows, edit mistakes, add missed items or remove extras, and export a CSV. A successful new scan replaces the current inventory, including manual entries.
 
-## Upgrade cost reference
+## Upgrade calculator
 
-Open **Character upgrade costs** without a screenshot. Pick a character and an upgrade group to see a subtotal or inspect a single step. The reference does not subtract inventory. The [Global snapshot](costs.json) covers 21 characters with complete templates on 14 December 2026. It uses the same item IDs as the scanner where available.
+Choose **Compare upgrades** after scanning, or open **Upgrade calculator** to start with manual counts. Select one character and an upgrade group, then pick a step or use the whole group. The calculator adds up requirements before subtracting the reviewed inventory. Changing the selection never spends your items.
+
+- Edit **Owned** in the calculator or correct an inventory row. Both views update together. Enter Ounce manually. Expand **Insight books** to check all four volume counts. Their combined INS contributes to level costs.
+- A dash means unknown. Missing amounts assume zero for unknown counts. Duplicate names and incomplete rows are excluded until corrected. Confirm shared icons and use catalog names for manual entries.
+- **Export comparison CSV** saves required, owned and missing amounts for your selection. The original inventory CSV still contains material and quantity only.
+
+The [Global snapshot](costs.json) covers 21 characters with complete templates on 14 December 2026. It uses the same item IDs as the scanner where available.
 
 Both rarity curves are identical. Each level row gives the INS and Ounce for reaching the next level. Breaks raise caps without adding levels. Skill ranks represent paid steps in the client tables. The combined estimate excludes a separate fifth skill node until its gameplay role is confirmed. Attribute costs are separate from skill costs. Figures are derived from client tables and may differ from actual charges, especially when spending partial EXP books.
 
@@ -27,6 +33,6 @@ The browser draws a local bitmap on a canvas. The scanner removes the vertical b
 
 Serve the repository root over HTTP, for example with `python -m http.server 8000 --bind 127.0.0.1`, then open http://127.0.0.1:8000/. No build step or third-party runtime dependencies.
 
-Run the catalog and cost checks with `node --test scanner.test.mjs costs.test.mjs`. No game files are needed.
+Run the catalog and cost checks with `node --test scanner.test.mjs costs.test.mjs planner.test.mjs`. No game files are needed.
 
 Unofficial fan project. Silver Palace and its game assets belong to their respective owners.

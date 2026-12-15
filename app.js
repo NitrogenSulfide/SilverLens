@@ -1,3 +1,4 @@
+import {key,inventory} from './planner.mjs';
 import {scan,prepare} from './scanner.mjs?v=3';
 
 const el = id => document.getElementById(id);
@@ -5,10 +6,53 @@ const file = el('file'), drop = el('drop'), rows = el('rows');
 const status = el('status'), results = el('results');
 let busy = false, model;
 
+export function stockSnapshot() {
+  return inventory(Array.from(rows.rows,row=>{
+    const [name,qty]=row.querySelectorAll('input');
+    return {name:name.value,count:qty.validity.valid ? qty.valueAsNumber : NaN};
+  }));
+}
+
+function refreshSummary() {
+  const stock=stockSnapshot();
+  for(const row of rows.rows) {
+    const [name,qty]=row.querySelectorAll('input');
+    name.setAttribute('aria-label','Material name for row '+(row.sectionRowIndex+1));
+    qty.setAttribute('aria-label','Count for row '+(row.sectionRowIndex+1));
+    const duplicate=stock.duplicates.has(key(name.value));
+    const missing=!name.value.trim() || !qty.validity.valid;
+    row.classList.toggle('warn',missing||duplicate);
+    row.querySelector('span').textContent=duplicate?'Duplicate':missing?'Needs review':row.dataset.edited?'Edited':'Matched';
+  }
+  const n=rows.querySelectorAll('.warn').length;
+  el('summary').textContent=rows.rows.length+' items · '+n+' to review';
+  document.dispatchEvent(new CustomEvent('stockchange',{detail:stock}));
+}
+
+export function setOwned(label,value) {
+  const matches=Array.from(rows.rows).filter(row=>key(row.querySelector('input').value)===key(label));
+  if(matches.length>1) return;
+  if(matches.length) {
+    const row=matches[0];
+    if(value==='' && row.dataset.planner) {
+      row.remove();
+      results.hidden=!rows.rows.length;
+    } else {
+      row.querySelector('input[type=number]').value=value;
+      row.dataset.edited='true';
+    }
+  } else if(value!=='') {
+    addRow(null,{name:label,count:value},rows.rows.length).dataset.planner='true';
+    results.hidden=false;
+  }
+  refreshSummary();
+}
+
 function reset() {
   file.value = '';
   results.hidden = true;
   rows.replaceChildren();
+  refreshSummary();
   status.textContent = '';
 }
 
@@ -55,7 +99,7 @@ function addRow(ctx, item, index) {
   }
   const qty = field('number','Count',item.count);
   qty.min = 0;
-  qty.max = 9999999;
+  qty.max = 999999999;
   qty.step = 1;
   const actions = row.insertCell();
   const state = document.createElement('span');
@@ -68,20 +112,14 @@ function addRow(ctx, item, index) {
     else refreshSummary();
   };
   actions.append(state,remove);
-  function update(edited) {
-    const missing = !name.value.trim() || !qty.validity.valid;
-    row.classList.toggle('warn', missing);
-    state.textContent = missing ? 'Needs review' : edited ? 'Edited' : 'Matched';
+  function update() {
+    row.dataset.edited='true';
     refreshSummary();
   }
-  function refreshSummary() {
-    const n = rows.querySelectorAll('.warn').length;
-    el('summary').textContent = rows.rows.length+' items · '+n+' to review';
-  }
-  row.oninput = () => update(true);
-  update(false);
+  row.oninput=update;
+  if (!ctx) row.dataset.edited='true';
+  return row;
 }
-
 async function processFiles(files) {
   if (busy || !files.length) return;
   const image = files[0];
@@ -91,7 +129,7 @@ async function processFiles(files) {
     return;
   }
   busy = true;
-  reset();
+  file.value='';
   el('choose').disabled = true;
   status.textContent='Reading the inventory grid…';
   let bitmap;
@@ -119,13 +157,16 @@ async function processFiles(files) {
       status.textContent='No supported materials found. Open Inventory → Enhancement Materials and capture the full screen at the default UI scale.';
       return;
     }
+    rows.replaceChildren();
     found.forEach((item,i)=>addRow(ctx,item,i));
     status.textContent='Scan complete. Review the results below.';
     results.hidden=false;
+    refreshSummary();
     results.scrollIntoView({block:'start'});
   } catch {
     status.textContent='Could not read the screenshot or recognition data. Reload and try a JPG or PNG.';
   } finally {
+    if(rows.rows.length && !status.textContent.startsWith('Scan complete')) status.textContent+=' Previous inventory kept.';
     bitmap?.close();
     busy=false;
     el('choose').disabled=false;
@@ -150,9 +191,15 @@ window.onpaste = e => {
 el('reset').onclick = () => { reset(); el('choose').focus(); };
 el('add').onclick = () => {
   addRow(null,{name:'',count:''},rows.rows.length);
+  refreshSummary();
   rows.lastElementChild.querySelector('input').focus();
 };
 el('csv').onclick = () => {
+  if(stockSnapshot().duplicates.size) {
+    status.textContent='Remove duplicate entries before export.';
+    rows.querySelector('.warn input').focus();
+    return;
+  }
   const lines = ['Material,Quantity'];
   for (const row of rows.rows) {
     const [name,qty] = row.querySelectorAll('input');

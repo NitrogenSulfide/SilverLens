@@ -505,6 +505,27 @@
   #cost-grid td:last-child{text-align:right;font-variant-numeric:tabular-nums}
   #cost-grid tr:first-child{color:var(--royal);font-weight:600;background:var(--paper-tint)}
   #costs p:last-child {margin-bottom:0;font-size:13px}
+  #costs {scroll-margin-top:16px}
+  #balance {background:var(--royal);color:white;padding:10px 14px;border-radius:5px;margin-bottom:8px;font-weight:600}
+  #comparison .hint {font-size:14px;margin:8px 0 14px}
+  #requirements {display:table;table-layout:fixed;width:100%}
+  #requirements thead {display:table-header-group}
+  #requirements th:first-child {width:44%}
+  #requirements :is(td,th):not(:first-child) {text-align:right;font-variant-numeric:tabular-nums}
+  #requirements td:first-child {overflow-wrap:anywhere}
+  #requirements td:last-child {color:#91401f;font-weight:650}
+  #requirements .covered td:last-child {color:#226145}
+  #comparison input {font:inherit;width:100%;max-width:128px;padding:7px 5px;text-align:right;border:1px solid var(--brass-line);border-radius:5px;background:var(--paper-card);color:var(--ink);appearance:textfield}
+  #comparison input::-webkit-inner-spin-button {appearance:none}
+  #book-inputs {display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:8px}
+  #book-inputs input {display:block}
+  #plan-csv {margin-top:14px}
+  @media(max-width:600px){
+    #requirements th:first-child {width:30%}
+    #requirements th {letter-spacing:0;font-size:11px;text-transform:none;padding:6px 2px}
+    #cost-grid td {padding:6px 2px;font-size:12px}
+    #comparison input {font-size:16px;padding:6px 2px}
+  }
 </style>
 </head>
 <body>
@@ -528,7 +549,7 @@
     <div>
       <p class="eyebrow">Silver Palace Materials</p>
       <h1 id="title">SilverLens</h1>
-      <p class="lead">Scan your enhancement materials, check the counts, and export a CSV. Your screenshot stays in your browser.</p>
+      <p class="lead">Scan your materials and see what you still need for your next upgrade. Your screenshot stays in your browser.</p>
     </div>
     <div class="hero-art" aria-hidden="true">
       <svg viewBox="0 0 280 185" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -609,7 +630,8 @@
     <div class="results-head">
       <p id="summary"></p>
       <div class="actions">
-        <button id="csv" type="button" class="btn-primary">Export CSV</button>
+        <button id="compare" type="button" class="btn-primary">Compare upgrades</button>
+        <button id="csv" type="button" class="btn-secondary">Export CSV</button>
         <button id="reset" type="button" class="btn-secondary">Reset</button>
       </div>
     </div>
@@ -631,7 +653,7 @@
     </div>
   </section>
   <details id="costs">
-    <summary>Character upgrade costs · 21 characters</summary>
+    <summary>Upgrade calculator · 21 characters</summary>
     <div id="cost-options" hidden>
       <label>Character<select id="hero"></select></label>
       <label>Upgrade<select id="group">
@@ -645,8 +667,20 @@
       <label>Step<select id="step"></select></label>
     </div>
     <p id="cost-note" role="status">Loading upgrade costs…</p>
-    <table aria-label="Upgrade requirements"><tbody id="cost-grid"></tbody></table>
-    <p>Global client · 14 Dec 2026 · Before subtracting inventory. <a href="costs.json" download>Download data (JSON)</a></p>
+    <div id="comparison" hidden>
+      <p id="balance" role="status"></p>
+      <p class="hint">Owned counts sync with your inventory. Enter Ounce manually. A dash means unknown and counts as zero. Scanning another image replaces these counts.</p>
+      <details id="books" hidden>
+        <summary>Insight books · check or edit counts</summary>
+        <div id="book-inputs"></div>
+      </details>
+      <table id="requirements" aria-label="Upgrade requirements">
+        <thead><tr><th>Material</th><th>Required</th><th>Owned</th><th>Missing</th></tr></thead>
+        <tbody id="cost-grid"></tbody>
+      </table>
+      <button type="button" class="btn-secondary" id="plan-csv">Export comparison CSV</button>
+    </div>
+    <p>Global client · 14 Dec 2026 · One upgrade plan at a time. <a href="costs.json" download>Download data (JSON)</a></p>
   </details>
   <details>
     <summary>Supported materials and limits</summary>
@@ -665,7 +699,7 @@
   </div>
 </footer>
 
-<script type="module" src="app.js?v=3"></script>
-<script type="module" src="costs.js"></script>
+<script type="module" src="app.js?v=4"></script>
+<script type="module" src="costs.js?v=4"></script>
 </body>
 </html>
