@@ -1,4 +1,4 @@
-import {scan} from './scanner.mjs';
+import {scan,prepare} from './scanner.mjs?v=2';
 
 const el = id => document.getElementById(id);
 const file = el('file'), drop = el('drop'), rows = el('rows');
@@ -31,6 +31,28 @@ function addRow(ctx, item, index) {
     return input;
   }
   const name = field('text','Material name',item.name);
+  name.setAttribute('list','catalog');
+  if (!item.name && item.names?.length) {
+    const choices = document.createElement('select');
+    choices.setAttribute('aria-label','Suggested matches for row '+(index+1));
+    choices.append(new Option('Choose a possible match…',''));
+    for(const label of item.names) choices.append(new Option(label,label));
+    choices.onchange=()=>{
+      if (choices.value) {
+        name.value=choices.value;
+        update(true);
+        choices.value='';
+        choices.style.display='none';
+        name.focus();
+      }
+    };
+    name.parentElement.append(choices);
+    name.addEventListener('input',()=>{choices.style.display=name.value.trim()?'none':'';});
+  } else if (!item.name && item.id) {
+    const note = document.createElement('small');
+    note.textContent='Unlabeled icon · '+item.id;
+    name.parentElement.append(note);
+  }
   const qty = field('number','Count',item.count);
   qty.min = 0;
   qty.max = 9999999;
@@ -75,9 +97,13 @@ async function processFiles(files) {
   let bitmap;
   try {
     if (!model) {
-      const response = await fetch('./model.json');
+      const response = await fetch('./model.json?v=2');
       if (!response.ok) throw new Error('Could not load model');
-      model = await response.json();
+      model = prepare(await response.json());
+      const list=el('catalog');
+      for(const label of [...new Set(model.items.flatMap(i=>i.names))].sort()) {
+        list.append(new Option(label,label));
+      }
     }
     bitmap = await createImageBitmap(image);
     if (Math.abs(bitmap.width/bitmap.height-16/9)>.012 || bitmap.width<1280) {
@@ -144,6 +170,3 @@ el('csv').onclick = () => {
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };
-
-
-

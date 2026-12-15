@@ -488,12 +488,15 @@
   #status {line-height:1.5}
   #choose:disabled {opacity:.6}
   #results {scroll-margin-top:16px}
-  @media(max-width:720px){.hero-art {display:none} #rows input{font-size:16px!important}}
+  @media(max-width:720px){.hero-art {display:none} #rows input,#rows select{font-size:16px!important}}
   #add {margin-top:14px}
   .remove {font:inherit; color:#774328; background:transparent; padding:3px 8px; margin-left:8px; border:0; text-decoration:underline}
   details {color:var(--ink-soft); font-size:14px; margin:18px auto; line-height:1.65}
   summary {cursor:pointer; color:var(--royal); font-weight:600}
   details a {color:var(--royal)}
+  #rows select:focus-visible {outline:2px solid var(--royal);outline-offset:2px}
+  #rows select {display:block; width:100%; max-width:360px; margin-top:6px; padding:7px; color:var(--ink); background:var(--paper); border:1px solid var(--brass-line)}
+  #rows small {display:block; overflow-wrap:anywhere; color:var(--ink-soft)}
 </style>
 </head>
 <body>
@@ -586,7 +589,7 @@
       <ul class="guidance">
         <li><strong>Screen:</strong> Inventory &gt; Enhancement Materials</li>
         <li><strong>Capture:</strong> 16:9 full screen, 4K preferred</li>
-        <li><strong>Scope:</strong> 11 named materials</li>
+        <li><strong>Scope:</strong> 588 icon fingerprints</li>
         <li><strong>Language:</strong> English</li>
         
       </ul>
@@ -603,6 +606,7 @@
       </div>
     </div>
     <p class="review-note">Check the counts against your screenshot. Add missing items and fill in blank fields before export.</p>
+    <datalist id="catalog"></datalist>
     <div class="table-wrap">
       <table>
         <thead>
@@ -621,7 +625,7 @@
   <details>
     <summary>Supported materials and limits</summary>
     <p>Use the default inventory layout with the top row fully visible. SilverLens checks up to five rows of nine slots. Include at least one supported material. Unrecognized slots may be missing or mislabeled.</p>
-    <p>The current catalog covers The Science of All Things volumes I–III, Paper, Steel and Gold bookmarks, Standard Polymerised Solution, Threads of the Narrative, Twin Argent Strands, Everburning Chainsword and Embryo in a Bottle.</p>
+    <p>Of 588 icon fingerprints, 398 have one catalog name, 5 have multiple possible names, and 185 are unlabeled. For close matches, choose a suggestion or type the name. The first tests covered 12 items in the Enhancement Materials tab.</p>
     <p>Tested with 4K Steam screenshots. Check every count, especially 7 and 9. Loading another screenshot replaces this scan. <a href="https://github.com/NitrogenSulfide/SilverLens">View the code on GitHub</a></p>
   </details>
 </main>
@@ -635,9 +639,6 @@
   </div>
 </footer>
 
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>
-
-
-

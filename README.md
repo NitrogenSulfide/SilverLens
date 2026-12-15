@@ -7,14 +7,16 @@ Open **Inventory → Enhancement Materials** at default UI scale. Take a full-sc
 ## Prototype limits
 
 - One screenshot at a time. The scanner checks five rows of nine slots. Use 4K if available. The minimum accepted resolution is 1280 × 720.
-- Eleven materials have names. The catalog covers The Science of All Things I–III, Paper/Steel/Gold bookmarks, Standard Polymerised Solution, Threads of the Narrative, Twin Argent Strands, Everburning Chainsword and Embryo in a Bottle. See the [fan catalog](https://silverpalace.life/database/items/enhancement-materials/) for item descriptions.
+- 588 local icon fingerprints. The [SilverPalace.life item catalog](https://silverpalace.life/database/items/) supplies one name for 398 icons and multiple names for 5. The other 185 have no confirmed label. Select a suggestion or type a correction when a name is missing. Some labels cover items in other tabs, whose layouts have not been tested.
 - Include at least one recognized item with a readable count. Unknown items can be skipped or confused with similar icons. A match is an estimate. Check every quantity, particularly 7 and 9, whose templates are approximations.
-- Tested on five 4K Steam inventory captures of the same items in two orders, including a reference capture. Resized PNGs simulate smaller displays. Native lower-resolution layouts and late-game inventories need more testing.
+- Tested on five 4K Steam inventory captures of the same 12 items in two orders, including a reference capture. Resized PNGs simulate smaller displays. Native lower-resolution layouts and late-game inventories need more testing.
 
 ## How it works
 
-The browser draws a local bitmap on a canvas. The scanner compares block colour averages to numeric fingerprints in model.json, then segments each white count into digits and compares normalized masks. Screenshots and edits stay in memory. No account, analytics, saved inventory or upload service. CSV downloads are local.
+The browser draws a local bitmap on a canvas. The scanner removes the vertical background gradient, projects block colour averages into 256 signed values, compares them with the reference fingerprints in model.json by cosine similarity, then segments each white count into digits and compares normalized masks. Screenshots and edits stay in memory. No account, analytics, saved inventory or upload service. CSV downloads are local.
 
 Serve the repository root over HTTP, for example with `python -m http.server 8000 --bind 127.0.0.1`, then open http://127.0.0.1:8000/. No build step or third-party runtime dependencies.
+
+Run the catalog checks with `node --test scanner.test.mjs`. No game files are needed.
 
 Unofficial fan project. Silver Palace and its game assets belong to their respective owners.

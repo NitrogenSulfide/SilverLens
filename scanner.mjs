@@ -1,20 +1,72 @@
-/* Coordinates refer to the fixed 16:9 inventory layout, scaled to 3840 × 2160. */
-export function fingerprint(data, x, y) {
-  const f = [];
-  // Average colour differences and brightness in small blocks, avoiding selection borders.
-  for (let by = y - 96; by < y + 96; by += 24) {
-    for (let bx = x - 96; bx < x + 96; bx += 24) {
-      let r = 0, g = 0, b = 0;
-      for (let j = by; j < by + 24; j += 2) {
-        for (let i = bx; i < bx + 24; i += 2) {
-          const p = (3840 * j + i) * 4;
-          r += data[p]; g += data[p + 1]; b += data[p + 2];
-        }
-      }
-      f.push(Math.round((r-g)/144), Math.round((b-g)/144), Math.round((r+g+b)/1728));
+// Fixed signed projection of 12×12 colour samples into a compact similarity fingerprint.
+const dims = 256;
+const projection = new Int8Array(dims * 432);
+let seed = 123456789;
+for (let i=0; i<projection.length; i++) {
+  seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
+  projection[i] = seed < 0 ? -1 : 1;
+}
+
+export function project(blocks) {
+  const f = Float64Array.from(blocks);
+  // Remove the average and vertical tint gradient from each channel.
+  for (let ch=0; ch<3; ch++) {
+    let sum=0, slope=0;
+    for (let i=ch; i<f.length; i+=3) {
+      sum+=f[i];
+      slope+=f[i]*(Math.floor(i/36)-5.5);
+    }
+    for (let i=ch; i<f.length; i+=3) {
+      f[i]-=sum/144 + slope*(Math.floor(i/36)-5.5)/1716;
     }
   }
-  return f;
+  const result=new Float64Array(dims);
+  for (let j=0; j<dims; j++) {
+    let score=0;
+    for (let i=0; i<f.length; i++) score+=f[i]*projection[j*432+i];
+    result[j]=score;
+  }
+  const scale=500/(Math.hypot(...result)||1);
+  return Int8Array.from(result,v=>Math.max(-127,Math.min(127,Math.round(v*scale))));
+}
+
+export function fingerprint(data,x,y) {
+  const blocks=[];
+  for(let by=y-96; by<y+96; by+=16) for(let bx=x-96; bx<x+96; bx+=16) {
+    let r=0,g=0,b=0;
+    for(let j=by; j<by+16; j++) for(let i=bx; i<bx+16; i++) {
+      const p=(j*3840+i)*4;
+      r+=data[p]; g+=data[p+1]; b+=data[p+2];
+    }
+    blocks.push((r+g+b)/768,(r-g)/256,(b-g)/256);
+  }
+  return project(blocks);
+}
+
+export function prepare(model) {
+  for(const item of model.items) {
+    item.vector=Int8Array.from(atob(item.hash), c=>c.charCodeAt(0));
+    item.norm=Math.hypot(...item.vector)||1;
+  }
+  return model;
+}
+
+export function identify(f,items) {
+  const norm=Math.hypot(...f)||1;
+  let first=-1, second=-1, winner, runner;
+  for(const item of items) {
+    let dot=0;
+    for(let i=0;i<dims;i++) dot+=f[i]*item.vector[i];
+    const score=dot/(norm*item.norm);
+    if(score>first) {
+      second=first; runner=winner; first=score; winner=item;
+    } else if(score>second) {second=score; runner=item;}
+  }
+  const known=first>=.63 && (first>=.81 || first-second>.13);
+  const close=first-second<=.014;
+  const names=known ? [...new Set([...winner.names,...(close ? runner.names : [])])] : [];
+  const name=names.length===1 && !close ? names[0] : '';
+  return {name,known,names,score:first,gap:first-second,id:known?winner.id:''};
 }
 
 // Segment the white number strip into glyphs, normalized to a 14 × 20 binary mask.
@@ -68,18 +120,10 @@ export function scan(data, {items,alphabet}) {
   const rows=[];
   for (let row=0; row<5; row++) for (let col=0; col<9; col++) {
     const x=229+288*col, y=383+330*row;
-    const f=fingerprint(data,x,y);
-    const hits=items.map(item=>({
-      name:item.name,
-      error:item.vector.reduce((s,v,i)=>s+Math.abs(v-f[i]),0)/f.length
-    })).sort((a,b)=>a.error-b.error);
+    const match=identify(fingerprint(data,x,y),items);
     const digits=glyphs(data,x,y+148);
-    const known=hits[0].error < 6.8 && hits[1].error-hits[0].error > 1.4;
-    if (!known && (!digits.length || Math.abs(digits[0].mid+digits.at(-1).mid)>12)) continue;
-    const name=known ? hits[0].name : '';
-    rows.push({x,y,name,count:readCount(digits,alphabet),known});
+    if (!match.known && (!digits.length || Math.abs(digits[0].mid+digits.at(-1).mid)>12)) continue;
+    rows.push({x,y,...match,count:readCount(digits,alphabet)});
   }
   return rows;
 }
-
-
