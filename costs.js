@@ -1,6 +1,8 @@
 import {stockSnapshot,setOwned} from './app.js?v=4';
 import {requirements,key} from './planner.mjs';
 
+import {showSources} from './farming.mjs';
+
 let selectedSteps=[], lines=[];
 const books=document.querySelector('#books');
 const summary=document.querySelector('#balance');
@@ -108,6 +110,7 @@ function render(reset=false){
     if(name!=='Insight (INS)') owned.append(ownedInput(name));
     row.insertCell();
   }
+  showSources(grid);
   books.hidden=!needed.some(line=>line.name==='Insight (INS)');
   updateStock(stock);
   const notes={

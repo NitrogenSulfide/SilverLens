@@ -4,6 +4,12 @@
 
 Open **Inventory → Enhancement Materials** at default UI scale. Take a full-screen 16:9 screenshot with the top row fully visible, then choose, paste or drop the PNG or JPEG onto the page. Review the rows, edit mistakes, add missed items or remove extras, and export a CSV. A successful new scan replaces the current inventory, including manual entries.
 
+## Farming stages
+
+Open **Farming stages & Vitality** or follow a stage link in the calculator to highlight a material in the relevant tiers. Ounce and Insight link to Funds Gathering and Combat Training respectively. Of 58 upgrade materials, 33 appear in previews and 25 have other source hints from the client.
+
+The [stage data](farming.json) covers 156 tiers in 26 groups. Vitality costs come from the dungeon type table. Reward previews use RewardShow from P_DropTable_System. Null means unspecified. Ounce amounts differ from S_DropTable in 50 of 59 comparable entries. Treat the amounts as previews only. SilverLens does not estimate runs from these values.
+
 ## Upgrade calculator
 
 Choose **Compare upgrades** after scanning, or open **Upgrade calculator** to start with manual counts. Select one character and an upgrade group, then pick a step or use the whole group. The calculator adds up requirements before subtracting the reviewed inventory. Changing the selection never spends your items.

@@ -499,7 +499,7 @@
   #rows small {display:block; overflow-wrap:anywhere; color:var(--ink-soft)}
   #costs {border-block:1px solid var(--brass-line);padding:16px 0}
   #cost-options:not([hidden]) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin-top:16px}
-  #cost-options select {font:inherit;font-size:16px;display:block;width:100%;margin-top:4px;padding:9px;border:1px solid var(--brass-line);border-radius:5px;background:var(--paper-card);color:var(--ink)}
+  #cost-options select, #stage {font:inherit;font-size:16px;display:block;width:100%;margin-top:4px;padding:9px;border:1px solid var(--brass-line);border-radius:5px;background:var(--paper-card);color:var(--ink)}
   #cost-grid {display:table-row-group;width:100%}
   #cost-grid td {padding:7px 8px;border-bottom:1px solid var(--brass-faint)}
   #cost-grid td:last-child{text-align:right;font-variant-numeric:tabular-nums}
@@ -526,6 +526,12 @@
     #cost-grid td {padding:6px 2px;font-size:12px}
     #comparison input {font-size:16px;padding:6px 2px}
   }
+  #cost-grid small, #cost-grid small a {display:block; font-weight:400; font-size:12px; line-height:1.45; margin-top:3px; white-space:normal; overflow-wrap:anywhere}
+  #stage {max-width:420px}
+  #stage-info, #tiers strong {display:block;color:var(--royal);font-weight:600}
+  #tiers {list-style:none;margin:0;padding:0}
+  #tiers li {border-top:1px solid var(--brass-line);padding:10px 0}
+  #tiers mark {background:#ffe39b;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -682,6 +688,14 @@
     </div>
     <p>Global client · 14 Dec 2026 · One upgrade plan at a time. <a href="costs.json" download>Download data (JSON)</a></p>
   </details>
+  <details id="farming">
+    <summary>Farming stages &amp; Vitality</summary>
+    <p>Client reward previews only. Two game tables disagree on Ounce payouts. Items without counts have unknown quantities. Drop rates are unverified.</p>
+    <label>Stage<select id="stage" disabled></select></label>
+    <p id="stage-info" role="status">Loading stages...</p>
+    <ul id="tiers"></ul>
+    <p>Global client &middot; 14 Dec 2026 &middot; <a href="farming.json" download>Download stage data (JSON)</a></p>
+  </details>
   <details>
     <summary>Supported materials and limits</summary>
     <p>Use the default inventory layout with the top row fully visible. SilverLens checks up to five rows of nine slots. Include at least one supported material. Unrecognized slots may be missing or mislabeled.</p>
@@ -700,6 +714,6 @@
 </footer>
 
 <script type="module" src="app.js?v=4"></script>
-<script type="module" src="costs.js?v=4"></script>
+<script type="module" src="costs.js?v=5"></script>
 </body>
 </html>
