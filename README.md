@@ -7,9 +7,13 @@ Open **Inventory → Enhancement Materials** at default UI scale. Take a full-sc
 ## Prototype limits
 
 - One screenshot at a time. The scanner checks five rows of nine slots. Use 4K if available. The minimum accepted resolution is 1280 × 720.
-- 588 local icon fingerprints. The [SilverPalace.life item catalog](https://silverpalace.life/database/items/) supplies one name for 398 icons and multiple names for 5. The other 185 have no confirmed label. Select a suggestion or type a correction when a name is missing. Some labels cover items in other tabs, whose layouts have not been tested.
+- 588 local icon fingerprints. 473 have one catalog name, 56 have multiple possible names, and 59 are unlabeled. Names come from English item and coffee tables in the Global client, supplemented by the [fan item catalog](https://silverpalace.life/database/items/). Select a suggestion or type a correction when a name is missing. Some labels cover items in other tabs, whose layouts have not been tested.
 - Include at least one recognized item with a readable count. Unknown items can be skipped or confused with similar icons. A match is an estimate. Check every quantity, particularly 7 and 9, whose templates are approximations.
 - Tested on five 4K Steam inventory captures of the same 12 items in two orders, including a reference capture. Resized PNGs simulate smaller displays. Native lower-resolution layouts and late-game inventories need more testing.
+
+## Item identity
+
+The catalog uses the icon path recorded in the game tables. A numeric suffix on an image filename can point to a different item. The optional itemId field is present only for direct, one-to-one item mappings. A single display name can cover several IDs or rarities. Shared icons require a choice. The CSV format remains Material,Quantity.
 
 ## How it works
 

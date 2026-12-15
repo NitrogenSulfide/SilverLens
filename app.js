@@ -1,4 +1,4 @@
-import {scan,prepare} from './scanner.mjs?v=2';
+import {scan,prepare} from './scanner.mjs?v=3';
 
 const el = id => document.getElementById(id);
 const file = el('file'), drop = el('drop'), rows = el('rows');
@@ -97,7 +97,7 @@ async function processFiles(files) {
   let bitmap;
   try {
     if (!model) {
-      const response = await fetch('./model.json?v=2');
+      const response = await fetch('./model.json?v=3');
       if (!response.ok) throw new Error('Could not load model');
       model = prepare(await response.json());
       const list=el('catalog');
