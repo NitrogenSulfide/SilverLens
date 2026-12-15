@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SilverLens · Silver Palace inventory scanner by Blue Natto</title>
-<meta name="description" content="Scan Silver Palace enhancement materials in your browser and export a CSV. An unofficial Blue Natto prototype.">
+<title>SilverLens Alpha · Silver Palace inventory scanner by Blue Natto</title>
+<meta name="description" content="Scan Silver Palace enhancement materials in your browser and export a CSV. An unofficial Blue Natto Alpha.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>
   :root {
@@ -497,6 +497,14 @@
   #rows select:focus-visible {outline:2px solid var(--royal);outline-offset:2px}
   #rows select {display:block; width:100%; max-width:360px; margin-top:6px; padding:7px; color:var(--ink); background:var(--paper); border:1px solid var(--brass-line)}
   #rows small {display:block; overflow-wrap:anywhere; color:var(--ink-soft)}
+  #costs {border-block:1px solid var(--brass-line);padding:16px 0}
+  #cost-options:not([hidden]) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin-top:16px}
+  #cost-options select {font:inherit;font-size:16px;display:block;width:100%;margin-top:4px;padding:9px;border:1px solid var(--brass-line);border-radius:5px;background:var(--paper-card);color:var(--ink)}
+  #cost-grid {display:table-row-group;width:100%}
+  #cost-grid td {padding:7px 8px;border-bottom:1px solid var(--brass-faint)}
+  #cost-grid td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  #cost-grid tr:first-child{color:var(--royal);font-weight:600;background:var(--paper-tint)}
+  #costs p:last-child {margin-bottom:0;font-size:13px}
 </style>
 </head>
 <body>
@@ -511,7 +519,7 @@
       </svg>
       <span>Blue Natto</span>
     </div>
-    <span class="badge">Prototype</span>
+    <span class="badge">Alpha</span>
   </div>
 </header>
 
@@ -622,6 +630,24 @@
       <button id="add" class="btn-secondary" type="button">Add missing item</button>
     </div>
   </section>
+  <details id="costs">
+    <summary>Character upgrade costs · 21 characters</summary>
+    <div id="cost-options" hidden>
+      <label>Character<select id="hero"></select></label>
+      <label>Upgrade<select id="group">
+        <option value="breaks">Potential Breaks</option>
+        <option value="levels">Level 1–80</option>
+        <option value="skills">Skill nodes 1–4</option>
+        <option value="attributes">Attribute nodes</option>
+        <option value="extra">Fifth skill node · unverified</option>
+        <option value="all">Combined estimate</option>
+      </select></label>
+      <label>Step<select id="step"></select></label>
+    </div>
+    <p id="cost-note" role="status">Loading upgrade costs…</p>
+    <table aria-label="Upgrade requirements"><tbody id="cost-grid"></tbody></table>
+    <p>Global client · 14 Dec 2026 · Before subtracting inventory. <a href="costs.json" download>Download data (JSON)</a></p>
+  </details>
   <details>
     <summary>Supported materials and limits</summary>
     <p>Use the default inventory layout with the top row fully visible. SilverLens checks up to five rows of nine slots. Include at least one supported material. Unrecognized slots may be missing or mislabeled.</p>
@@ -633,12 +659,13 @@
 <footer>
   <div class="wrap">
     <p>
-      <span>SilverLens by Blue Natto — unofficial fan-made prototype for Silver Palace.</span>
+      <span>SilverLens by Blue Natto — unofficial fan-made Alpha for Silver Palace.</span>
       <span>Not affiliated with or endorsed by the creators of Silver Palace.</span>
     </p>
   </div>
 </footer>
 
 <script type="module" src="app.js?v=3"></script>
+<script type="module" src="costs.js"></script>
 </body>
 </html>

@@ -1,10 +1,16 @@
-# SilverLens
+# SilverLens Alpha
 
 [Open SilverLens](https://nitrogensulfide.github.io/SilverLens/) · An unofficial Silver Palace inventory scanner by Blue Natto.
 
 Open **Inventory → Enhancement Materials** at default UI scale. Take a full-screen 16:9 screenshot with the top row fully visible, then choose, paste or drop the PNG or JPEG onto the page. Review the rows, edit mistakes, add missed items or remove extras, and export a CSV. A new scan replaces the current one.
 
-## Prototype limits
+## Upgrade cost reference
+
+Open **Character upgrade costs** without a screenshot. Pick a character and an upgrade group to see a subtotal or inspect a single step. The reference does not subtract inventory. The [Global snapshot](costs.json) covers 21 characters with complete templates on 14 December 2026. It uses the same item IDs as the scanner where available.
+
+Both rarity curves are identical. Each level row gives the INS and Ounce for reaching the next level. Breaks raise caps without adding levels. Skill ranks represent paid steps in the client tables. The combined estimate excludes a separate fifth skill node until its gameplay role is confirmed. Attribute costs are separate from skill costs. Figures are derived from client tables and may differ from actual charges, especially when spending partial EXP books.
+
+## Alpha limits
 
 - One screenshot at a time. The scanner checks five rows of nine slots. Use 4K if available. The minimum accepted resolution is 1280 × 720.
 - 588 local icon fingerprints. 473 have one catalog name, 56 have multiple possible names, and 59 are unlabeled. Names come from English item and coffee tables in the Global client, supplemented by the [fan item catalog](https://silverpalace.life/database/items/). Select a suggestion or type a correction when a name is missing. Some labels cover items in other tabs, whose layouts have not been tested.
@@ -21,6 +27,6 @@ The browser draws a local bitmap on a canvas. The scanner removes the vertical b
 
 Serve the repository root over HTTP, for example with `python -m http.server 8000 --bind 127.0.0.1`, then open http://127.0.0.1:8000/. No build step or third-party runtime dependencies.
 
-Run the catalog checks with `node --test scanner.test.mjs`. No game files are needed.
+Run the catalog and cost checks with `node --test scanner.test.mjs costs.test.mjs`. No game files are needed.
 
 Unofficial fan project. Silver Palace and its game assets belong to their respective owners.
